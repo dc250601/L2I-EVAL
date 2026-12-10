@@ -21,8 +21,9 @@ def plot_cell_energy(
     attention,
     energy_label="10 GeV",
     dpi=300,
-    n_bins=40,
+    n_bins=100,
     ratio_limits=(0.5, 1.5),
+    energy_range=(0.1, 1e4),
 ):
     
     samples = {
@@ -46,11 +47,9 @@ def plot_cell_energy(
     if not lower < 1 < upper:
         raise ValueError("ratio_limits must bracket 1.")
 
-    pooled = np.concatenate(list(samples.values()))
-
-    left, right = pooled.min(), pooled.max()
-    if left == right:
-        left, right = left / 1.1, right * 1.1
+    left, right = energy_range
+    if not np.isfinite([left, right]).all() or not 0 < left < right:
+        raise ValueError("energy_range must contain two increasing positive finite values.")
     bins = np.geomspace(left, right, n_bins + 1)
     centres = np.sqrt(bins[:-1] * bins[1:])
 
@@ -65,14 +64,7 @@ def plot_cell_energy(
     reference_error = count_errors["Geant4"]
     valid = reference > 0
 
-    lo, hi = np.quantile(pooled, [0.001, 0.999])
-    if hi <= lo:
-        lo, hi = bins[0], bins[-1]
-    margin = 0.05 * (hi - lo)
-    x_limits = (
-        max(bins[0], lo - margin),
-        min(bins[-1], hi + margin),
-    )
+    x_limits = (left, right)
     visible = (centres >= x_limits[0]) & (centres <= x_limits[1])
 
     with plt.rc_context({
@@ -182,18 +174,21 @@ def plot_cell_energy(
                     zorder=10,
                 )
 
-        ax.set_ylabel("# cells")
+        ax.set_ylabel("Cell count")
+        ax.set_yscale("log")
         rx.set_xscale("log")
         rx.set_ylabel(f"{energy_label}\nratio", fontsize=12)
         rx.set_xlabel(xlabel)
 
         ax.set_ylim(
-            0,
-            1.12 * max(
+            0.3,
+            max(1.0, 1.5 * max(
                 (counts[name] + count_errors[name]).max()
                 for name in samples
-            ),
+            )),
         )
+        ax.grid(axis="y", which="major", alpha=0.2)
+        rx.grid(axis="y", which="major", alpha=0.2)
         rx.set_ylim(*ratio_limits)
         rx.set_yticks([lower, 1, upper])
         rx.set_xlim(*x_limits)
