@@ -22,7 +22,7 @@ def plot_cell_energy(
     energy_label="10 GeV",
     dpi=300,
     n_bins=100,
-    ratio_limits=(0.5, 1.5),
+    ratio_limits=(0.8, 1.2),
     energy_range=(0.1, 1e4),
 ):
     
