@@ -79,7 +79,7 @@ def plot_longitudinal_profile(
         ax.set_yscale("log")
         ax.set_ylim(ymin, ymax)
         ax.set_ylabel("Mean energy [MeV]")
-        ax.text(0.03, 0.95, f"Negative Pion\n{energy_label}", transform=ax.transAxes, va="top", fontsize=12)
+        ax.text(0.03, 0.95, f"Pion\n{energy_label}", transform=ax.transAxes, va="top", fontsize=12)
         rx.set_xlim(-0.5, 80)
         rx.set_xticks(np.arange(0, 81, 10))
         rx.set_ylim(lower, upper)
