@@ -20,6 +20,17 @@ DETECTOR_CONFIG = replace(
 RADIAL_EDGES = np.arange(0, 401, 4, dtype=float)
 
 
+def get_radial_profile(showers, batch_size=1024, random_shift=True):
+    values = LazyEval.allshowers.plot.MeanEnergyVsRadius.get_plot_data(
+        showers, random_shift=random_shift, detector_config=DETECTOR_CONFIG,
+        BATCH_SIZE=batch_size, NThreads=1,
+    )
+    values = np.asarray(values)
+    if values.ndim != 2 or values.shape[1] != 200:
+        raise ValueError("Expected LazyEval's 200 radial bins spanning 0–400 mm.")
+    return values.reshape(len(values), 100, 2).sum(axis=2)
+
+
 def get_radial_profiles(showers, batch_size=1024, random_shift=True):
     ecal = LazyEval.allshowers.plot.MeanEnergyVsRadius.get_plot_data(
         showers, random_shift=random_shift,
@@ -53,7 +64,7 @@ def _validate(values):
 
 def plot_radial_profile(
     geant4, l2i, attention, energy_label="20 GeV", dpi=300,
-    ratio_limits=(0.8, 1.2), energy_limits=(0.01, None), detector="ECal",
+    ratio_limits=(0.8, 1.2), energy_limits=(0.1, None), detector="ECal + HCal",
 ):
     samples = {"Geant4": _validate(geant4), "L2I": _validate(l2i), "Attention": _validate(attention)}
     means = {name: values.mean(axis=0) for name, values in samples.items()}
