@@ -31,26 +31,6 @@ def get_radial_profile(showers, batch_size=1024, random_shift=True):
     return values.reshape(len(values), 100, 2).sum(axis=2)
 
 
-def get_radial_profiles(showers, batch_size=1024, random_shift=True):
-    ecal = LazyEval.allshowers.plot.MeanEnergyVsRadius.get_plot_data(
-        showers, random_shift=random_shift,
-        detector_config=replace(DETECTOR_CONFIG, hcal_threshold=np.inf),
-        BATCH_SIZE=batch_size, NThreads=1,
-    )
-    hcal = LazyEval.allshowers.plot.MeanEnergyVsRadius.get_plot_data(
-        showers, random_shift=random_shift,
-        detector_config=replace(DETECTOR_CONFIG, ecal_threshold=np.inf),
-        BATCH_SIZE=batch_size, NThreads=1,
-    )
-    ecal, hcal = np.asarray(ecal), np.asarray(hcal)
-    if ecal.ndim != 2 or hcal.ndim != 2 or ecal.shape[1] != 200 or hcal.shape[1] != 200:
-        raise ValueError("Expected LazyEval's 200 radial bins spanning 0–400 mm.")
-    return {
-        "ECal": ecal.reshape(len(ecal), 100, 2).sum(axis=2),
-        "HCal": hcal.reshape(len(hcal), 100, 2).sum(axis=2),
-    }
-
-
 def _validate(values):
     values = np.asarray(values, dtype=float)
     if values.ndim != 2 or values.shape[1] != 100 or len(values) < 2:
@@ -131,7 +111,7 @@ def plot_radial_profile(
     return fig, (ax, rx)
 
 
-def _profile_table(geant4, l2i, attention, metric, n_splits, seed, detector):
+def _profile_table(geant4, l2i, attention, metric, n_splits, seed):
     samples = {"Geant4": _validate(geant4), "L2I": _validate(l2i), "Attention": _validate(attention)}
     if not isinstance(n_splits, (int, np.integer)) or n_splits < 2:
         raise ValueError("n_splits must be an integer >= 2.")
@@ -155,7 +135,7 @@ def _profile_table(geant4, l2i, attention, metric, n_splits, seed, detector):
         return wasserstein_distance(radius, radius, u_weights=p, v_weights=q) / ref_std
 
     scale = 1e4 if metric == "JSD" else 1e2
-    row = {"Observable": f"Radial profile {detector}"}
+    row = {"Observable": "Radial profile"}
     for name in ("L2I", "Attention"):
         rng = np.random.default_rng(seed)
         ref_parts = np.array_split(rng.permutation(len(reference)), n_splits)
@@ -177,12 +157,8 @@ def _profile_table(geant4, l2i, attention, metric, n_splits, seed, detector):
 
 
 def radial_jsd_table(geant4, l2i, attention, n_splits=5, seed=0):
-    ecal = _profile_table(geant4["ECal"], l2i["ECal"], attention["ECal"], "JSD", n_splits, seed, "ECal")
-    hcal = _profile_table(geant4["HCal"], l2i["HCal"], attention["HCal"], "JSD", n_splits, seed, "HCal")
-    return pd.concat([ecal, hcal])
+    return _profile_table(geant4, l2i, attention, "JSD", n_splits, seed)
 
 
 def radial_wd_table(geant4, l2i, attention, n_splits=5, seed=0):
-    ecal = _profile_table(geant4["ECal"], l2i["ECal"], attention["ECal"], "WD/σ_G4", n_splits, seed, "ECal")
-    hcal = _profile_table(geant4["HCal"], l2i["HCal"], attention["HCal"], "WD/σ_G4", n_splits, seed, "HCal")
-    return pd.concat([ecal, hcal])
+    return _profile_table(geant4, l2i, attention, "WD/σ_G4", n_splits, seed)
