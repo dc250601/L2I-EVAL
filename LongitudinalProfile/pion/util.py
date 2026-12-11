@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from scipy.spatial.distance import jensenshannon
 from scipy.stats import wasserstein_distance
 from dataclasses import replace
@@ -45,7 +46,7 @@ def plot_longitudinal_profile(
         raise ValueError("energy_limits must be positive and increasing.")
     if ymax is None:
         ymax = max(ymin * 10, 1.25 * max((means[n] + errors[n]).max() for n in samples))
-    styles = {"L2I": ("#0072B2", "--", "o"), "Attention": ("#E69F00", "-.", "s")}
+    colors = {"L2I": "#0072B2", "Attention": "#E69F00"}
     with plt.rc_context({
         "font.family": "sans-serif", "font.size": 12, "axes.labelsize": 15,
         "legend.fontsize": 12, "axes.linewidth": 0.9,
@@ -58,23 +59,19 @@ def plot_longitudinal_profile(
             2, 1, figsize=(6.2, 5.7), dpi=dpi, sharex=True,
             gridspec_kw={"height_ratios": [3, 1], "hspace": 0.12},
         )
-        ax.stairs(np.where(valid, reference, np.nan), bins, baseline=ymin, fill=True, color="0.65", alpha=0.3, linewidth=0, zorder=0)
-        ax.stairs(np.where(valid, reference, np.nan), bins, baseline=None, color="black", linewidth=2)
+        ax.stairs(np.where(valid, reference, np.nan), bins, baseline=ymin, fill=True, color="0.65", alpha=0.8, linewidth=0.8)
         ax.errorbar(layers[valid], reference[valid], yerr=errors["Geant4"][valid], fmt="none", ecolor="0.35", elinewidth=0.8)
         rel = np.divide(errors["Geant4"], reference, out=np.full(78, np.nan), where=valid)
         rx.stairs(1 + rel, bins, baseline=1 - rel, fill=True, color="0.6", alpha=0.25, linewidth=0)
-        rx.axhline(1, color="0.35", linestyle="--", linewidth=1)
-        for name, (color, linestyle, marker) in styles.items():
+        rx.axhline(1, color="0.4", linewidth=1, zorder=1)
+        for name, color in colors.items():
             values, error = means[name], errors[name]
-            ax.stairs(np.where(values > 0, values, np.nan), bins, baseline=ymin, fill=True, color=color, alpha=0.15, linewidth=0, zorder=0)
-            ax.stairs(np.where(values > 0, values, np.nan), bins, baseline=None, color=color, linestyle=linestyle, linewidth=1.6)
+            ax.stairs(np.where(values > 0, values, np.nan), bins, baseline=None, color=color, linewidth=1.6)
             ax.errorbar(layers, values, yerr=error, fmt="none", ecolor=color, elinewidth=0.7)
-            ax.plot(layers[::5], values[::5], linestyle="none", marker=marker, markersize=3, markerfacecolor="none", color=color)
             ratio = np.divide(values, reference, out=np.full(78, np.nan), where=valid)
             ratio_error = np.divide(error, reference, out=np.full(78, np.nan), where=valid)
             inside = valid & (ratio >= lower) & (ratio <= upper)
-            rx.stairs(np.where(inside, ratio, np.nan), bins, baseline=None, color=color, linestyle=linestyle, linewidth=1.4)
-            rx.stairs(np.where(inside, ratio + ratio_error, np.nan), bins, baseline=np.where(inside, ratio - ratio_error, np.nan), fill=True, color=color, alpha=0.15, linewidth=0)
+            rx.stairs(np.where(inside, ratio, np.nan), bins, baseline=None, color=color, linewidth=1.4)
             rx.errorbar(layers[inside], ratio[inside], yerr=ratio_error[inside], fmt="none", ecolor=color, elinewidth=0.7)
             for selection, boundary, marker in ((valid & (ratio > upper), upper, "^"), (valid & (ratio < lower), lower, "v")):
                 rx.plot(layers[selection], np.full(selection.sum(), boundary), linestyle="none", marker=marker, markersize=5, color=color, markeredgecolor="white", markeredgewidth=0.4, clip_on=False, zorder=10)
@@ -90,8 +87,8 @@ def plot_longitudinal_profile(
         rx.set_xlabel("Layer")
         ax.grid(axis="y", which="major", alpha=0.2)
         rx.grid(axis="y", which="major", alpha=0.2)
-        handles = [Line2D([0], [0], color="black", linewidth=2, label="Geant4")]
-        handles += [Line2D([0], [0], color=c, linestyle=s, marker=m, markerfacecolor="none", markersize=4, label=n) for n, (c, s, m) in styles.items()]
+        handles = [Patch(facecolor="0.65", edgecolor="0.65", alpha=0.8, label="Geant4")]
+        handles += [Line2D([0], [0], color=color, linewidth=2, label=name) for name, color in colors.items()]
         fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.99), ncol=3, frameon=False)
         fig.subplots_adjust(left=0.16, right=0.97, bottom=0.13, top=0.84)
         fig.align_ylabels([ax, rx])
