@@ -64,7 +64,7 @@ def _validate(values):
 
 def plot_radial_profile(
     geant4, l2i, attention, energy_label="20 GeV", dpi=300,
-    ratio_limits=(0.8, 1.2), energy_limits=(0.1, None), detector="ECal + HCal",
+    ratio_limits=(0.8, 1.2), energy_limits=(0.1, None),
 ):
     samples = {"Geant4": _validate(geant4), "L2I": _validate(l2i), "Attention": _validate(attention)}
     means = {name: values.mean(axis=0) for name, values in samples.items()}
@@ -113,7 +113,7 @@ def plot_radial_profile(
         ax.set_yscale("log")
         ax.set_ylim(ymin, ymax)
         ax.set_ylabel("Mean energy [MeV]")
-        ax.text(0.03, 0.95, f"Pion — {detector}\n{energy_label}", transform=ax.transAxes, va="top", fontsize=12)
+        ax.text(0.03, 0.95, f"Pion — {energy_label}", transform=ax.transAxes, va="top", fontsize=12)
         rx.set_xlim(0, 400)
         rx.set_xticks(np.arange(0, 401, 50))
         rx.set_ylim(lower, upper)
