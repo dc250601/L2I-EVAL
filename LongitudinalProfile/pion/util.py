@@ -58,6 +58,7 @@ def plot_longitudinal_profile(
             2, 1, figsize=(6.2, 5.7), dpi=dpi, sharex=True,
             gridspec_kw={"height_ratios": [3, 1], "hspace": 0.12},
         )
+        ax.stairs(np.where(valid, reference, np.nan), bins, baseline=ymin, fill=True, color="0.65", alpha=0.3, linewidth=0, zorder=0)
         ax.stairs(np.where(valid, reference, np.nan), bins, baseline=None, color="black", linewidth=2)
         ax.errorbar(layers[valid], reference[valid], yerr=errors["Geant4"][valid], fmt="none", ecolor="0.35", elinewidth=0.8)
         rel = np.divide(errors["Geant4"], reference, out=np.full(78, np.nan), where=valid)
@@ -65,6 +66,7 @@ def plot_longitudinal_profile(
         rx.axhline(1, color="0.35", linestyle="--", linewidth=1)
         for name, (color, linestyle, marker) in styles.items():
             values, error = means[name], errors[name]
+            ax.stairs(np.where(values > 0, values, np.nan), bins, baseline=ymin, fill=True, color=color, alpha=0.15, linewidth=0, zorder=0)
             ax.stairs(np.where(values > 0, values, np.nan), bins, baseline=None, color=color, linestyle=linestyle, linewidth=1.6)
             ax.errorbar(layers, values, yerr=error, fmt="none", ecolor=color, elinewidth=0.7)
             ax.plot(layers[::5], values[::5], linestyle="none", marker=marker, markersize=3, markerfacecolor="none", color=color)
